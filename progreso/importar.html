@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Importar o exportar el progreso</title>
+<style>
+:root{color-scheme:light dark}
+body{font:17px/1.55 system-ui,sans-serif;max-width:640px;margin:40px auto;padding:0 16px}
+button,label.btn{display:inline-block;min-height:44px;padding:10px 18px;border-radius:10px;border:1.5px solid #1d3557;background:#1d3557;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+p.msg{margin-top:16px;font-weight:700}
+input[type=file]{display:none}
+</style>
+</head>
+<body>
+<h1>Progreso de la autoevaluación</h1>
+<p>La aplicación guarda tu progreso en este navegador (clave <code>oftalmo-autoeval-v1</code>). Esta página debe abrirse desde el mismo sitio que la aplicación, por ejemplo <code>…/progreso/importar.html</code>.</p>
+<h2>Exportar</h2>
+<p><button id="exp">Descargar mi progreso (.json)</button></p>
+<h2>Importar</h2>
+<p>Elige un archivo exportado antes (o <code>progreso-exportado.json</code>). Sustituye el progreso actual de este navegador.</p>
+<p><label class="btn" for="f">Elegir archivo…</label><input type="file" id="f" accept="application/json,.json"></p>
+<p class="msg" id="msg" role="status"></p>
+<p><a href="../index.html">← Volver a la aplicación</a></p>
+<script>
+{
+const KEY='oftalmo-autoeval-v1',msg=document.getElementById('msg');
+document.getElementById('exp').onclick=()=>{
+  let s=null;try{s=localStorage.getItem(KEY)}catch(e){}
+  if(!s){msg.textContent='No hay progreso guardado en este navegador.';return}
+  const blob=new Blob([JSON.stringify({clave_localStorage:KEY,estado:JSON.parse(s)},null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='progreso-autoevaluacion.json';a.click();
+  msg.textContent='Progreso descargado.';
+};
+document.getElementById('f').onchange=async e=>{
+  try{
+    const o=JSON.parse(await e.target.files[0].text());
+    const st=o.estado||o;
+    if(!st||typeof st!=='object'||!st.temas)throw new Error('formato');
+    st.ts=Date.now();localStorage.setItem(KEY,JSON.stringify(st));
+    msg.textContent='Progreso importado. Vuelve a la aplicación para verlo.';
+  }catch(err){msg.textContent='El archivo no tiene el formato del progreso de la aplicación.'}
+};
+}
+</script>
+</body>
+</html>
